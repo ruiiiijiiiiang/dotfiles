@@ -38,7 +38,7 @@ return {
     ft = "qf",
     opts = {},
   },
-  { "mrjones2014/smart-splits.nvim", lazy = false },
+  { "mrjones2014/smart-splits.nvim", tag = "v2.1.1-final", lazy = false },
   {
     "folke/which-key.nvim",
     lazy = false,

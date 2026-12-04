@@ -49,14 +49,14 @@ function nix_deploy --description "Build and cache host configurations, optional
         end
 
         echo "Checking whether $target ($store_path) is already on $cache_host..."
-        ssh root@$cache_host nix path-info "$store_path" >/dev/null 2>&1
+        set -l invalid_path (ssh root@$cache_host nix-store --check-validity --print-invalid "$store_path")
         set -l cache_status $status
-        if test $cache_status -eq 255
-            echo "Error: Could not check the store on $cache_host (SSH failed)." >&2
+        if test $cache_status -ne 0
+            echo "Error: Could not check the store on $cache_host (exit status $cache_status)." >&2
             return 1
-        else if test $cache_status -eq 0
+        else if test -z "$invalid_path"
             echo "Cache hit for $target; skipping build and copy."
-        else if test $cache_status -eq 1
+        else if test "$invalid_path" = "$store_path"
             echo "Building system closure for $target..."
             set -l built_path (nix build "$installable" --print-out-paths --no-link --no-warn-dirty $debug_flags)
             if test $status -ne 0
@@ -72,7 +72,7 @@ function nix_deploy --description "Build and cache host configurations, optional
             nix copy --no-check-sigs --to "ssh-ng://root@$cache_host" "$store_path" $debug_flags
             or return
         else
-            echo "Error: Unexpected exit status checking $target on $cache_host: $cache_status." >&2
+            echo "Error: Unexpected output checking $target on $cache_host: $invalid_path" >&2
             return 1
         end
 
